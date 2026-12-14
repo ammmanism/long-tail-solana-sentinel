@@ -1,5 +1,6 @@
 """Deterministic Non-LLM Capital Guardrails (policy firewall)."""
 import datetime as dt
+import math
 from typing import Any
 from app.coingecko_engine import get_token_signal
 from app.config import settings
@@ -22,6 +23,23 @@ async def evaluate_and_simulate_trade(
     """
     in_sym, out_sym = input_symbol.upper(), output_symbol.upper()
     violations: list[str] = []
+
+    # P0-A: NaN / inf / non-numeric amounts previously reached the router's
+    # int() conversion as HTTP 500. Reject here, sanitize the amount so all
+    # downstream arithmetic and the JSON response stay clean, then let the
+    # router guard add its own violation -> BLOCKED_BY_POLICY (never a 500).
+    try:
+        amount_ok = (
+            isinstance(amount_ui, (int, float))
+            and not isinstance(amount_ui, bool)
+            and math.isfinite(amount_ui)
+            and amount_ui > 0
+        )
+    except Exception:
+        amount_ok = False
+    if not amount_ok:
+        violations.append("Amount must be a positive finite number.")
+        amount_ui = 0.0
 
     if slippage_bps > settings.max_slippage_bps:
         violations.append(f"Slippage {slippage_bps} bps exceeds cap {settings.max_slippage_bps} bps")
@@ -60,6 +78,27 @@ async def evaluate_and_simulate_trade(
             f"Jupiter price impact {route['price_impact_pct']}% exceeds cap {settings.max_price_impact_pct}%"
         )
 
+    # 3. Spot-vs-Quote sanity: fuse CoinGecko spot with Jupiter's implied
+    # execution price. Guards zero/missing values; never divides by zero.
+    spot_vs_quote_deviation_pct = None
+    try:
+        in_spot = float(in_sig.get("price_usd") or 0.0)
+        out_spot = float(out_sig.get("price_usd") or 0.0)
+        expected_out = float(route.get("expected_out_amount") or 0.0)
+        if in_spot > 0 and out_spot > 0 and expected_out > 0 and amount_ui > 0:
+            implied_price = (amount_ui * in_spot) / expected_out
+            spot_vs_quote_deviation_pct = round(abs(implied_price - out_spot) / out_spot * 100.0, 2)
+            if spot_vs_quote_deviation_pct > 2.0:
+                violations.append(
+                    f"Spot-vs-Quote deviation {spot_vs_quote_deviation_pct}% exceeds 2.0% limit (CoinGecko spot vs Jupiter V1 quote)"
+                )
+    except (ValueError, OverflowError, ZeroDivisionError):
+        spot_vs_quote_deviation_pct = None
+
+    # Keep the audit trail clean: the policy guard and the router guard can
+    # emit the same message for one bad amount; dedupe without reordering.
+    violations = list(dict.fromkeys(violations))
+
     approved = len(violations) == 0
     decision = {
         "decision": ("APPROVED_SIMULATED" if settings.dry_run else "APPROVED_FOR_SIGNER") if approved else "BLOCKED_BY_POLICY",
@@ -73,6 +112,7 @@ async def evaluate_and_simulate_trade(
         "route_hops": route.get("route_hops", []),
         "target_sentinel_score": out_sig.get("sentinel_score"),
         "target_24h_change_pct": out_sig.get("change_24h_pct"),
+        "spot_vs_quote_deviation_pct": spot_vs_quote_deviation_pct,
         "violations": violations,
         "rationale": rationale,
         "evaluated_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),

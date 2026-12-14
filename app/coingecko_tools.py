@@ -1,4 +1,4 @@
-"""Module A: CoinGecko Live Data & Volatility Guard (Demo API, optional key).
+"""Module A: CoinGecko Live Data & Volatility Guard (Demo/Pro tier-aware).
 
 Standalone helpers kept per spec: get_coingecko_market_signal() +
 get_solana_trending_long_tail(), wired into main.py as /market/{symbol}
@@ -6,11 +6,10 @@ and /market/trending/long-tail. The v2 engine (coingecko_engine) is the
 primary path; these remain as the simple, judge-friendly endpoints.
 """
 import datetime as dt
-import os
 from typing import Any
 import httpx
 
-COINGECKO_BASE = "https://api.coingecko.com/api/v3"
+from app.coingecko_engine import _cg_base_and_headers
 
 # Map allowlisted Solana symbols to CoinGecko IDs
 COINGECKO_IDS = {
@@ -25,10 +24,9 @@ COINGECKO_IDS = {
 
 
 def _cg_headers() -> dict[str, str]:
-    headers = {"Accept": "application/json", "User-Agent": "SolanaCapitalAgent/1.0"}
-    api_key = os.environ.get("COINGECKO_API_KEY", "").strip()
-    if api_key:
-        headers["x-cg-demo-api-key"] = api_key
+    # P0-B: reuse the engine's tier router so /market/* honors COINGECKO_IS_PRO
+    # (Pro/Analyst keys -> pro-api URL + x-cg-pro-api-key), not Demo-only headers.
+    _, headers = _cg_base_and_headers()
     return headers
 
 
@@ -48,8 +46,9 @@ async def get_coingecko_market_signal(symbol: str, max_24h_volatility_pct: float
         "price_change_percentage": "1h,24h,7d",
     }
     try:
+        base, headers = _cg_base_and_headers()
         async with httpx.AsyncClient(timeout=12.0) as client:
-            resp = await client.get(f"{COINGECKO_BASE}/coins/markets", headers=_cg_headers(), params=params)
+            resp = await client.get(f"{base}/coins/markets", headers=headers, params=params)
             resp.raise_for_status()
             rows = resp.json()
     except Exception as exc:  # 401/429/network must degrade to an error dict, not HTTP 500
@@ -92,8 +91,9 @@ async def get_coingecko_market_signal(symbol: str, max_24h_volatility_pct: float
 async def get_solana_trending_long_tail(limit: int = 8) -> dict[str, Any]:
     """Pulls live trending tokens from CoinGecko and ranks liquid candidates for Solana routing."""
     try:
+        base, headers = _cg_base_and_headers()
         async with httpx.AsyncClient(timeout=12.0) as client:
-            resp = await client.get(f"{COINGECKO_BASE}/search/trending", headers=_cg_headers())
+            resp = await client.get(f"{base}/search/trending", headers=headers)
             resp.raise_for_status()
             data = resp.json()
     except Exception as exc:

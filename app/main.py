@@ -1,7 +1,7 @@
 """Serves API + Live Judge Dashboard (v2 routes + Module A CoinGecko routes)."""
 from pathlib import Path
 from fastapi import FastAPI
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 from app.agent_orchestrator import run_sentinel_agent
 from app.coingecko_engine import discover_long_tail_solana, get_token_signal, scan_solana_universe
@@ -59,19 +59,34 @@ async def trending_long_tail():
 
 
 # --- v2 Sentinel routes ---
+# P0-C: CoinGecko upstream 429/timeout previously escaped as a bare HTTP 500.
+# Degrade to structured 503 JSON (same {"error": ...} schema coingecko_tools
+# already uses) so the dashboard and judges get a readable, retryable response.
+_UPSTREAM_HINT = "CoinGecko upstream rate limit or network error — retry shortly."
+
+
 @app.get("/api/universe")
 async def api_universe():
-    return await scan_solana_universe()
+    try:
+        return await scan_solana_universe()
+    except Exception as exc:
+        return JSONResponse(status_code=503, content={"error": str(exc), "hint": _UPSTREAM_HINT})
 
 
 @app.get("/api/long-tail")
 async def api_long_tail(limit: int = 12):
-    return await discover_long_tail_solana(limit)
+    try:
+        return await discover_long_tail_solana(limit)
+    except Exception as exc:
+        return JSONResponse(status_code=503, content={"error": str(exc), "hint": _UPSTREAM_HINT})
 
 
 @app.get("/api/token/{symbol}")
 async def api_token(symbol: str):
-    return await get_token_signal(symbol)
+    try:
+        return await get_token_signal(symbol)
+    except Exception as exc:
+        return JSONResponse(status_code=503, content={"error": str(exc), "hint": _UPSTREAM_HINT})
 
 
 @app.get("/api/wallet/{pubkey}")

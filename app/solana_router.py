@@ -1,5 +1,6 @@
 """Solana RPC balance + Jupiter swap-API quote engine (live host: api.jup.ag)."""
 import datetime as dt
+import math
 from typing import Any
 import httpx
 from app.config import SOLANA_UNIVERSE, settings
@@ -44,12 +45,23 @@ async def get_jupiter_route(
         return {"error": f"Pair {in_sym}->{out_sym} not in verified Solana mint allowlist."}
     if in_sym == out_sym:
         return {"error": "Input and output tokens must differ."}
-    if amount_ui <= 0:
-        return {"error": "Amount must be strictly positive."}
+    # P0-A: NaN / inf / non-numeric / bool amounts previously raised at the
+    # int() conversion below and surfaced as HTTP 500. Guard before converting.
+    if (
+        isinstance(amount_ui, bool)
+        or not isinstance(amount_ui, (int, float))
+        or not math.isfinite(amount_ui)
+        or amount_ui <= 0
+    ):
+        return {"error": "Amount must be a positive finite number."}
 
     in_meta = SOLANA_UNIVERSE[in_sym]
     out_meta = SOLANA_UNIVERSE[out_sym]
-    raw_in = int(round(amount_ui * (10 ** in_meta["decimals"])))
+    try:
+        raw_in = int(round(amount_ui * (10 ** in_meta["decimals"])))
+    except (ValueError, OverflowError, TypeError):
+        # e.g. 1e308 * 10**decimals overflows to infinity
+        return {"error": "Amount exceeds supported numeric precision."}
 
     params = {
         "inputMint": in_meta["mint"],

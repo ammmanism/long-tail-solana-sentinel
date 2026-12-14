@@ -17,7 +17,13 @@ services:
         value: "100.0"
       - key: MAX_SLIPPAGE_BPS
         value: "100"
+      - key: COINGECKO_IS_PRO
+        value: "false"
+      - key: LLM_BASE_URL
+        value: "https://integrate.api.nvidia.com/v1"
       - key: COINGECKO_API_KEY
         sync: false
       - key: LLM_API_KEY
+        sync: false
+      - key: DEFAULT_WALLET_PUBKEY
         sync: false

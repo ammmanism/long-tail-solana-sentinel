@@ -10,6 +10,8 @@
 
 **A non-custodial autonomous Solana capital agent that scores live long-tail tokens with CoinGecko data and only simulates swaps that pass a deterministic, non-LLM policy firewall in front of Jupiter Swap V1 routing.**
 
+*Built during the Superteam × CoinGecko Long Tail hackathon (December 2026).*
+
 ## Architecture
 
 ```mermaid
@@ -47,11 +49,14 @@ Auth is optional: a Demo key is sent as `x-cg-demo-api-key` (Pro keys use `x-cg-
 
 **Traceability:** every response carries `fetched_at_utc`; the dashboard labels its data table with the CoinGecko attribution and a Data Traceability note; every policy decision is appended to an in-memory audit log exposed at `GET /api/audit-log`. Prices, changes, ratios and quotes are always the fetched live values — never LLM-invented figures.
 
+**Spot-vs-Quote fusion:** the policy engine also compares Jupiter V1's implied execution price (`in_amount × CoinGecko input spot ÷ expected_out`) against CoinGecko's live spot price for the target token. If the deviation exceeds **2.0%**, the swap is blocked with a named `Spot-vs-Quote deviation` violation, and `spot_vs_quote_deviation_pct` is reported in every policy decision JSON — so CoinGecko and Jupiter data cross-validate each other on every simulation.
+
 ## How Solana is Used
 
 - **Solana Mainnet RPC:** `POST getBalance` (commitment `confirmed`) against `SOLANA_RPC_URL` (default `https://api.mainnet-beta.solana.com`) powers the wallet card and the agent's balance tool. Read-only; no signing keys exist in this service.
 - **SPL token mint resolution:** a verified allowlist (`SOLANA_UNIVERSE` in `app/config.py`) maps each symbol to its Solana mainnet mint, decimals and CoinGecko id (SOL, USDC, JUP, RAY, PYTH, JTO, BONK, WIF, RENDER, HNT, ORCA, DRIFT). Pairs outside the allowlist are refused before any routing call.
 - **Jupiter Swap V1 routing:** `GET https://api.jup.ag/swap/v1/quote` with `inputMint`, `outputMint`, raw `amount` (UI amount × 10^decimals) and `slippageBps`. The response's `outAmount` is converted back to UI units, `priceImpactPct` is converted to percent and checked against the 2% cap, and `routePlan` hops (e.g. Meteora DLMM) are surfaced in the decision.
+- **Spot-vs-Quote sanity check:** Jupiter's implied execution price (derived from `inAmount`/`outAmount` and the CoinGecko input-leg spot) is compared against the CoinGecko live spot price of the output token; a deviation above **2.0%** is a policy violation that blocks the simulation (`spot_vs_quote_deviation_pct` in the decision JSON).
 - **Non-custodial deterministic capital limits:** the service never signs or submits a swap transaction. It quotes and simulates only, in `dry_run` mode by default, behind hard caps enforced by the policy firewall regardless of what any LLM proposes: max trade $100 notional, max slippage 100 bps, max price impact 2%, max 24h volatility 18%, minimum 24h volume $1M, max FDV/MCap 4.0. Violations return `BLOCKED_BY_POLICY` with named reasons.
 
 ## Empirical Benchmarks
@@ -77,7 +82,8 @@ Note: CoinGecko scan latencies benefit from the server-side 45s cache after warm
 ## Run locally (3 commands)
 
 ```powershell
-Copy-Item .env.example .env
+Copy-Item .env.example .env      # Windows PowerShell
+cp .env.example .env             # macOS / Linux
 pip install -r requirements.txt
 python -m uvicorn app.main:app --port 8000
 ```

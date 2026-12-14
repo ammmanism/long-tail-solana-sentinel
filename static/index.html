@@ -22,6 +22,8 @@
   .ok { background:rgba(16,185,129,0.18); color:var(--green); }
   .blk { background:rgba(239,68,68,0.18); color:var(--red); }
   pre { background:#080c13; border:1px solid var(--border); padding:12px; border-radius:8px; overflow:auto; max-height:280px; font-size:12px; }
+  button:disabled { opacity:0.55; cursor:wait; }
+  @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -38,25 +40,29 @@
         dashboard is fetched live from CoinGecko / Jupiter at request time (45s server cache) —
         the agent and LLM never invent figures; decisions cite the exact fetched values.
       </p>
-      <button onclick="loadUniverse()">Refresh Live CoinGecko Data</button>
+      <button id="refreshBtn" onclick="loadUniverse()">Refresh Live CoinGecko Data</button>
+      <label style="font-size:12px;color:var(--muted);margin-left:8px;">
+        <input type="checkbox" id="autoRefresh" onchange="toggleAuto()" /> Auto-refresh (60s)
+      </label>
       <table>
         <thead><tr><th>Token</th><th>Price</th><th>24h</th><th>Vol/MCap</th><th>Score</th><th>Policy</th></tr></thead>
         <tbody id="uniBody"><tr><td colspan="6" style="color:var(--muted)">Loading live CoinGecko feed...</td></tr></tbody>
       </table>
+      <div id="fetchedAt" style="color:var(--muted);font-size:12px;margin-top:8px;"></div>
     </div>
 
     <div class="card">
-      <h2>2. Deterministic Policy Firewall Stress-Test (Jupiter v6)</h2>
+      <h2>2. Deterministic Policy Firewall Stress-Test (Jupiter Swap V1)</h2>
       <div style="margin-bottom:10px;">
         <select id="inSym"><option>USDC</option><option>SOL</option></select>
         <select id="outSym"><option>JUP</option><option>SOL</option><option>RAY</option><option>PYTH</option><option>BONK</option><option>WIF</option><option>DRIFT</option></select>
         <input id="amt" type="number" value="25" style="width:78px" />
       </div>
       <div style="margin-bottom:10px;">
-        <button onclick="simTrade(25, 50)">Test Safe Trade ($25)</button>
-        <button class="danger" onclick="simTrade(500, 50)">Test Oversized Block ($500)</button>
+        <button id="safeBtn" onclick="simTrade(25, 50)">Test Safe Trade ($25)</button>
+        <button id="blockBtn" class="danger" onclick="simTrade(500, 50)">Test Oversized Block ($500)</button>
       </div>
-      <pre id="simOut">Click a button to test live CoinGecko + Jupiter v6 + Policy Firewall...</pre>
+      <pre id="simOut">Click a button to test live CoinGecko + Jupiter Swap V1 + Policy Firewall...</pre>
     </div>
   </div>
 
@@ -64,26 +70,60 @@
     <h2>3. Autonomous Agent Execution Loop (Tool Trace + Decision)</h2>
     <div style="display:flex; gap:8px; margin-bottom:10px;">
       <input id="goal" style="flex:1" value="Find the highest-scoring liquid Solana token on CoinGecko and simulate a conservative 25 USDC allocation via Jupiter." />
-      <button onclick="runAgent()">Run Sentinel Agent</button>
+      <button id="agentBtn" onclick="runAgent()">Run Sentinel Agent</button>
     </div>
     <pre id="agentOut">Agent ready. Tool calls and policy checks appear here.</pre>
   </div>
 </div>
 
 <script>
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function setBusy(btn, on, busyLabel) {
+  if (!btn) return;
+  btn.disabled = on;
+  btn.dataset.label = btn.dataset.label || btn.textContent;
+  btn.textContent = on ? busyLabel : btn.dataset.label;
+}
+let autoTimer = null;
+function toggleAuto() {
+  if (document.getElementById('autoRefresh').checked) {
+    autoTimer = setInterval(loadUniverse, 60000);
+    loadUniverse();
+  } else if (autoTimer) {
+    clearInterval(autoTimer);
+    autoTimer = null;
+  }
+}
 async function loadUniverse() {
-  const r = await fetch('/api/universe'); const d = await r.json();
-  const tb = document.getElementById('uniBody'); tb.innerHTML = '';
-  for (const t of d.tokens || []) {
-    const cls = t.risk_verdict === 'ALLOW' ? 'ok' : 'blk';
-    tb.innerHTML += `<tr>
-      <td><b>${t.symbol}</b></td>
-      <td>$${Number(t.price_usd).toPrecision(4)}</td>
-      <td style="color:${t.change_24h_pct>=0?'var(--green)':'var(--red)'}">${t.change_24h_pct>0?'+':''}${t.change_24h_pct}%</td>
-      <td>${t.vol_to_mcap}</td>
-      <td><b>${t.sentinel_score}</b></td>
-      <td><span class="pill ${cls}">${t.risk_verdict}</span></td>
-    </tr>`;
+  const btn = document.getElementById('refreshBtn');
+  setBusy(btn, true, 'Fetching...');
+  try {
+    const r = await fetch('/api/universe');
+    let d = {};
+    try { d = await r.json(); } catch (_) { d = { error: 'invalid server response (HTTP ' + r.status + ')' }; }
+    if (!r.ok || d.error) throw new Error(d.error || ('HTTP ' + r.status));
+    const tb = document.getElementById('uniBody'); tb.innerHTML = '';
+    for (const t of d.tokens || []) {
+      const cls = t.risk_verdict === 'ALLOW' ? 'ok' : 'blk';
+      tb.innerHTML += `<tr>
+        <td><b>${escapeHtml(t.symbol)}</b></td>
+        <td>$${Number(t.price_usd).toPrecision(4)}</td>
+        <td style="color:${t.change_24h_pct >= 0 ? 'var(--green)' : 'var(--red)'}">${t.change_24h_pct > 0 ? '+' : ''}${t.change_24h_pct}%</td>
+        <td>${escapeHtml(t.vol_to_mcap)}</td>
+        <td><b>${escapeHtml(t.sentinel_score)}</b></td>
+        <td><span class="pill ${cls}">${escapeHtml(t.risk_verdict)}</span></td>
+      </tr>`;
+    }
+    document.getElementById('fetchedAt').textContent =
+      'Live CoinGecko data as of ' + (d.fetched_at_utc || 'n/a') + ' UTC (45s server cache)';
+  } catch (err) {
+    document.getElementById('uniBody').innerHTML =
+      '<tr><td colspan="6" style="color:var(--red)">Data unavailable: ' + escapeHtml(err.message) +
+      ' — <a href="#" onclick="loadUniverse();return false;" style="color:var(--accent)">retry now</a></td></tr>';
+  } finally {
+    setBusy(btn, false);
   }
 }
 async function simTrade(amt, slip) {
@@ -94,14 +134,36 @@ async function simTrade(amt, slip) {
     amount_ui: amt, slippage_bps: slip,
     rationale: amt > 100 ? 'Stress-test oversized swap rejection' : 'Policy-compliant swap simulation'
   };
+  const safeBtn = document.getElementById('safeBtn'), blockBtn = document.getElementById('blockBtn');
+  setBusy(safeBtn, true, 'Testing...'); setBusy(blockBtn, true, 'Testing...');
   document.getElementById('simOut').textContent = 'Evaluating CoinGecko + Jupiter route...';
-  const r = await fetch('/api/policy/simulate', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
-  document.getElementById('simOut').textContent = JSON.stringify(await r.json(), null, 2);
+  try {
+    const r = await fetch('/api/policy/simulate', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+    let d = {};
+    try { d = await r.json(); } catch (_) { d = { error: 'invalid server response (HTTP ' + r.status + ')' }; }
+    if (!r.ok || d.error) throw new Error(d.error || ('HTTP ' + r.status));
+    document.getElementById('simOut').textContent = JSON.stringify(d, null, 2);
+  } catch (err) {
+    document.getElementById('simOut').textContent = 'Simulation unavailable: ' + err.message + ' — check your connection and retry.';
+  } finally {
+    setBusy(safeBtn, false); setBusy(blockBtn, false);
+  }
 }
 async function runAgent() {
+  const btn = document.getElementById('agentBtn');
+  setBusy(btn, true, 'Running...');
   document.getElementById('agentOut').textContent = 'Running autonomous agent tool-calling loop...';
-  const r = await fetch('/api/agent/run', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({goal: document.getElementById('goal').value}) });
-  document.getElementById('agentOut').textContent = JSON.stringify(await r.json(), null, 2);
+  try {
+    const r = await fetch('/api/agent/run', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({goal: document.getElementById('goal').value}) });
+    let d = {};
+    try { d = await r.json(); } catch (_) { d = { error: 'invalid server response (HTTP ' + r.status + ')' }; }
+    if (!r.ok || d.error) throw new Error(d.error || ('HTTP ' + r.status));
+    document.getElementById('agentOut').textContent = JSON.stringify(d, null, 2);
+  } catch (err) {
+    document.getElementById('agentOut').textContent = 'Agent run unavailable: ' + err.message + ' — check your connection and retry.';
+  } finally {
+    setBusy(btn, false);
+  }
 }
 loadUniverse();
 </script>
