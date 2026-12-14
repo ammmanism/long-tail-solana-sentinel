@@ -1,0 +1,24 @@
+name: Keep-Warm
+
+# Pings the live Render free-tier app every 14 minutes during judging week so
+# judges never hit a sleeping server (45s cold start). Best-effort: a failed
+# ping warns but never fails the run. Set repo variable LIVE_APP_URL to enable.
+
+on:
+  schedule:
+    - cron: "*/14 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping /health (skip gracefully when LIVE_APP_URL is unset)
+        run: |
+          URL="${{ vars.LIVE_APP_URL }}"
+          if [ -z "$URL" ]; then
+            echo "LIVE_APP_URL variable is not set - skipping keep-warm ping."
+            exit 0
+          fi
+          curl -fsS --max-time 60 "$URL/health" \
+            || echo "::warning::keep-warm ping failed for $URL (app may be waking from sleep)"

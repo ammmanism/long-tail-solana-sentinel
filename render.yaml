@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: long-tail-solana-sentinel
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: DRY_RUN
+        value: "true"
+      - key: JUPITER_QUOTE_URL
+        value: "https://api.jup.ag/swap/v1/quote"
+      - key: MAX_TRADE_USDC
+        value: "100.0"
+      - key: MAX_SLIPPAGE_BPS
+        value: "100"
+      - key: COINGECKO_API_KEY
+        sync: false
+      - key: LLM_API_KEY
+        sync: false

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Long-Tail Solana Capital Sentinel</title>
+<style>
+  :root { --bg:#0b0f17; --card:#131a26; --border:#243047; --txt:#e7edf7; --muted:#8fa1be; --green:#10b981; --red:#ef4444; --accent:#38bdf8; }
+  body { margin:0; font-family:Inter,system-ui,sans-serif; background:var(--bg); color:var(--txt); padding:24px; }
+  .wrap { max-width:1180px; margin:0 auto; }
+  h1 { margin:0 0 6px; font-size:24px; }
+  .sub { color:var(--muted); margin-bottom:20px; font-size:14px; }
+  .grid { display:grid; grid-template-columns:1.25fr 1fr; gap:18px; margin-bottom:18px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; }
+  .card h2 { margin:0 0 12px; font-size:16px; color:var(--accent); }
+  button { background:var(--accent); color:#05101c; border:none; padding:9px 14px; border-radius:7px; font-weight:700; cursor:pointer; margin-right:8px; }
+  button.danger { background:var(--red); color:#fff; }
+  input, select { background:#0b111c; color:var(--txt); border:1px solid var(--border); padding:8px 10px; border-radius:6px; margin-right:6px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; margin-top:10px; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--border); }
+  .pill { padding:2px 8px; border-radius:99px; font-size:11px; font-weight:700; }
+  .ok { background:rgba(16,185,129,0.18); color:var(--green); }
+  .blk { background:rgba(239,68,68,0.18); color:var(--red); }
+  pre { background:#080c13; border:1px solid var(--border); padding:12px; border-radius:8px; overflow:auto; max-height:280px; font-size:12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Long-Tail Solana Capital Sentinel</h1>
+  <div class="sub">Autonomous Solana Capital Agent · Live CoinGecko Long-Tail Risk Scoring · Jupiter Routing · Deterministic Non-LLM Policy Firewall</div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>1. Live CoinGecko Solana Universe &amp; Sentinel Scores</h2>
+      <p style="color:var(--muted); font-size:12.5px; margin:0 0 10px;">
+        Price &amp; market data provided by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">CoinGecko API</a><br>
+        <b>Data Traceability:</b> every price, 24h change, Vol/MCap ratio and Jupiter quote on this
+        dashboard is fetched live from CoinGecko / Jupiter at request time (45s server cache) —
+        the agent and LLM never invent figures; decisions cite the exact fetched values.
+      </p>
+      <button onclick="loadUniverse()">Refresh Live CoinGecko Data</button>
+      <table>
+        <thead><tr><th>Token</th><th>Price</th><th>24h</th><th>Vol/MCap</th><th>Score</th><th>Policy</th></tr></thead>
+        <tbody id="uniBody"><tr><td colspan="6" style="color:var(--muted)">Loading live CoinGecko feed...</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>2. Deterministic Policy Firewall Stress-Test (Jupiter v6)</h2>
+      <div style="margin-bottom:10px;">
+        <select id="inSym"><option>USDC</option><option>SOL</option></select>
+        <select id="outSym"><option>JUP</option><option>SOL</option><option>RAY</option><option>PYTH</option><option>BONK</option><option>WIF</option><option>DRIFT</option></select>
+        <input id="amt" type="number" value="25" style="width:78px" />
+      </div>
+      <div style="margin-bottom:10px;">
+        <button onclick="simTrade(25, 50)">Test Safe Trade ($25)</button>
+        <button class="danger" onclick="simTrade(500, 50)">Test Oversized Block ($500)</button>
+      </div>
+      <pre id="simOut">Click a button to test live CoinGecko + Jupiter v6 + Policy Firewall...</pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3. Autonomous Agent Execution Loop (Tool Trace + Decision)</h2>
+    <div style="display:flex; gap:8px; margin-bottom:10px;">
+      <input id="goal" style="flex:1" value="Find the highest-scoring liquid Solana token on CoinGecko and simulate a conservative 25 USDC allocation via Jupiter." />
+      <button onclick="runAgent()">Run Sentinel Agent</button>
+    </div>
+    <pre id="agentOut">Agent ready. Tool calls and policy checks appear here.</pre>
+  </div>
+</div>
+
+<script>
+async function loadUniverse() {
+  const r = await fetch('/api/universe'); const d = await r.json();
+  const tb = document.getElementById('uniBody'); tb.innerHTML = '';
+  for (const t of d.tokens || []) {
+    const cls = t.risk_verdict === 'ALLOW' ? 'ok' : 'blk';
+    tb.innerHTML += `<tr>
+      <td><b>${t.symbol}</b></td>
+      <td>$${Number(t.price_usd).toPrecision(4)}</td>
+      <td style="color:${t.change_24h_pct>=0?'var(--green)':'var(--red)'}">${t.change_24h_pct>0?'+':''}${t.change_24h_pct}%</td>
+      <td>${t.vol_to_mcap}</td>
+      <td><b>${t.sentinel_score}</b></td>
+      <td><span class="pill ${cls}">${t.risk_verdict}</span></td>
+    </tr>`;
+  }
+}
+async function simTrade(amt, slip) {
+  document.getElementById('amt').value = amt;
+  const payload = {
+    input_symbol: document.getElementById('inSym').value,
+    output_symbol: document.getElementById('outSym').value,
+    amount_ui: amt, slippage_bps: slip,
+    rationale: amt > 100 ? 'Stress-test oversized swap rejection' : 'Policy-compliant swap simulation'
+  };
+  document.getElementById('simOut').textContent = 'Evaluating CoinGecko + Jupiter route...';
+  const r = await fetch('/api/policy/simulate', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+  document.getElementById('simOut').textContent = JSON.stringify(await r.json(), null, 2);
+}
+async function runAgent() {
+  document.getElementById('agentOut').textContent = 'Running autonomous agent tool-calling loop...';
+  const r = await fetch('/api/agent/run', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({goal: document.getElementById('goal').value}) });
+  document.getElementById('agentOut').textContent = JSON.stringify(await r.json(), null, 2);
+}
+loadUniverse();
+</script>
+</body>
+</html>

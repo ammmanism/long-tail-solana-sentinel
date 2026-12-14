@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fail if .env is tracked or secret-like patterns appear in tracked files
+        run: |
+          if git ls-files | grep -qx ".env"; then
+            echo "::error::.env is tracked in git - remove it and rotate any exposed keys"
+            exit 1
+          fi
+          # Patterns are concatenated so this workflow cannot trip its own scan.
+          PATTERN="CG""-|sk""-|nvapi""-"
+          if git grep -n -E "$PATTERN" -- .; then
+            echo "::error::secret-like pattern found in tracked files"
+            exit 1
+          fi
+          echo "Secret scan clean."
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt pytest pyyaml
+
+      - name: Validate render.yaml blueprint
+        run: |
+          python -c "
+          import yaml
+          svc = yaml.safe_load(open('render.yaml'))['services'][0]
+          assert svc['runtime'] == 'python', svc
+          assert svc['plan'] == 'free', svc
+          assert svc['healthCheckPath'] == '/health', svc
+          assert svc['buildCommand'] == 'pip install -r requirements.txt', svc
+          assert '--host 0.0.0.0' in svc['startCommand'] and '\$PORT' in svc['startCommand'], svc
+          print('render.yaml OK:', svc['name'])
+          "
+
+      - name: Run deterministic pytest suite (zero live network)
+        run: python -m pytest -q

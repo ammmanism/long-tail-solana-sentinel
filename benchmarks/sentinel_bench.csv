@@ -1,0 +1,26 @@
+scenario,run_index,http_status,verified_pass,latency_ms
+Health & Guardrail Config,1,200,True,2.50
+Health & Guardrail Config,2,200,True,1.61
+Health & Guardrail Config,3,200,True,1.41
+Health & Guardrail Config,4,200,True,1.35
+Health & Guardrail Config,5,200,True,2.67
+CoinGecko 12-Token Risk Scan,1,200,True,2.22
+CoinGecko 12-Token Risk Scan,2,200,True,26.01
+CoinGecko 12-Token Risk Scan,3,200,True,16.09
+CoinGecko 12-Token Risk Scan,4,200,True,2.39
+CoinGecko 12-Token Risk Scan,5,200,True,3.73
+Jupiter Swap V1 Live Quote,1,200,True,503.47
+Jupiter Swap V1 Live Quote,2,200,True,476.85
+Jupiter Swap V1 Live Quote,3,200,True,473.04
+Jupiter Swap V1 Live Quote,4,200,True,443.25
+Jupiter Swap V1 Live Quote,5,200,True,521.27
+Policy Firewall: Safe Trade ($25),1,200,True,490.84
+Policy Firewall: Safe Trade ($25),2,200,True,532.39
+Policy Firewall: Safe Trade ($25),3,200,True,512.39
+Policy Firewall: Safe Trade ($25),4,200,True,544.10
+Policy Firewall: Safe Trade ($25),5,200,True,503.72
+Policy Firewall: Oversized Block ($500),1,200,True,558.24
+Policy Firewall: Oversized Block ($500),2,200,True,558.72
+Policy Firewall: Oversized Block ($500),3,200,True,484.53
+Policy Firewall: Oversized Block ($500),4,200,True,554.27
+Policy Firewall: Oversized Block ($500),5,200,True,435.93
