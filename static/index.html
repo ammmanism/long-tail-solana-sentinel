@@ -5,74 +5,168 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Long-Tail Solana Capital Sentinel</title>
 <style>
-  :root { --bg:#0b0f17; --card:#131a26; --border:#243047; --txt:#e7edf7; --muted:#8fa1be; --green:#10b981; --red:#ef4444; --accent:#38bdf8; }
-  body { margin:0; font-family:Inter,system-ui,sans-serif; background:var(--bg); color:var(--txt); padding:24px; }
+  :root {
+    --bg:#0B0F17; --card:#111827; --border:#1F2937;
+    --txt:#E5EDF7; --muted:#94A3B8;
+    --green:#10B981; --red:#EF4444; --amber:#F59E0B; --accent:#38BDF8;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:Inter,system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--txt); padding:24px; }
   .wrap { max-width:1180px; margin:0 auto; }
-  h1 { margin:0 0 6px; font-size:24px; }
-  .sub { color:var(--muted); margin-bottom:20px; font-size:14px; }
+  h1 { margin:0 0 6px; font-size:24px; letter-spacing:0.2px; }
+  h2 { margin:0 0 12px; font-size:16px; color:var(--accent); letter-spacing:0.3px; }
+  .sub { color:var(--muted); margin-bottom:16px; font-size:13.5px; }
+  .mono, td.num { font-variant-numeric: tabular-nums; font-family:'JetBrains Mono','Cascadia Code',Consolas,monospace; }
   .grid { display:grid; grid-template-columns:1.25fr 1fr; gap:18px; margin-bottom:18px; }
   .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; }
-  .card h2 { margin:0 0 12px; font-size:16px; color:var(--accent); }
-  button { background:var(--accent); color:#05101c; border:none; padding:9px 14px; border-radius:7px; font-weight:700; cursor:pointer; margin-right:8px; }
+  button { background:var(--accent); color:#05101C; border:none; padding:9px 14px; border-radius:7px; font-weight:700; cursor:pointer; margin-right:8px; font-size:13px; }
+  button:hover:not(:disabled) { filter:brightness(1.1); }
   button.danger { background:var(--red); color:#fff; }
-  input, select { background:#0b111c; color:var(--txt); border:1px solid var(--border); padding:8px 10px; border-radius:6px; margin-right:6px; }
-  table { width:100%; border-collapse:collapse; font-size:13px; margin-top:10px; }
-  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--border); }
-  .pill { padding:2px 8px; border-radius:99px; font-size:11px; font-weight:700; }
-  .ok { background:rgba(16,185,129,0.18); color:var(--green); }
-  .blk { background:rgba(239,68,68,0.18); color:var(--red); }
-  pre { background:#080c13; border:1px solid var(--border); padding:12px; border-radius:8px; overflow:auto; max-height:280px; font-size:12px; }
+  button.ghost { background:transparent; color:var(--accent); border:1px solid var(--border); padding:4px 10px; font-size:12px; }
   button:disabled { opacity:0.55; cursor:wait; }
-  @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+  input, select { background:#0B111C; color:var(--txt); border:1px solid var(--border); padding:8px 10px; border-radius:6px; margin-right:6px; font-size:13px; }
+  input:focus, select:focus { outline:1px solid var(--accent); }
+  table { width:100%; border-collapse:collapse; font-size:13px; margin-top:10px; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--border); white-space:nowrap; }
+  th { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:0.5px; }
+  .pill { padding:2px 8px; border-radius:99px; font-size:11px; font-weight:700; }
+  .ok { background:rgba(16,185,129,0.16); color:var(--green); }
+  .blk { background:rgba(239,68,68,0.16); color:var(--red); }
+  .warn { background:rgba(245,158,11,0.16); color:var(--amber); }
+  pre { background:#080C13; border:1px solid var(--border); padding:12px; border-radius:8px; overflow:auto; max-height:280px; font-size:12px; }
+  details summary { cursor:pointer; color:var(--muted); font-size:12px; margin:10px 0 6px; }
+
+  /* Telemetry strip */
+  .telemetry { display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:var(--card); border:1px solid var(--border); border-radius:10px; padding:10px 14px; margin-bottom:18px; }
+  .chip { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--txt); background:#0B111C; border:1px solid var(--border); border-radius:99px; padding:5px 10px; white-space:nowrap; }
+  .chip .dot { width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 6px var(--green); }
+  .chip.cyan { color:var(--accent); }
+  .chip input[type="checkbox"] { margin:0 4px 0 0; }
+  #walletInput { padding:4px 8px; font-size:11px; width:330px; font-family:'JetBrains Mono',Consolas,monospace; }
+  #walletChip { color:var(--accent); font-family:'JetBrains Mono',Consolas,monospace; font-size:11px; }
+
+  .attn { color:var(--muted); font-size:12.5px; margin:0 0 10px; line-height:1.5; }
+  .attn a { color:var(--accent); }
+  .attn b { color:var(--txt); }
+
+  /* Decision card */
+  .decision { border:1px solid var(--border); border-radius:10px; padding:14px; margin-top:14px; background:#0B111C; }
+  .decision.hidden { display:none; }
+  .status-pill { display:inline-block; padding:6px 14px; border-radius:8px; font-size:15px; font-weight:800; letter-spacing:0.4px; }
+  .status-pill.ok { background:rgba(16,185,129,0.16); color:var(--green); border:1px solid rgba(16,185,129,0.4); }
+  .status-pill.blk { background:rgba(239,68,68,0.16); color:var(--red); border:1px solid rgba(239,68,68,0.4); }
+  .metrics { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-top:12px; }
+  .metric { background:var(--card); border:1px solid var(--border); border-radius:7px; padding:8px 10px; }
+  .metric .k { color:var(--muted); font-size:10.5px; text-transform:uppercase; letter-spacing:0.5px; }
+  .metric .v { font-size:14.5px; margin-top:3px; }
+  .metric .v.good { color:var(--green); }
+  .metric .v.bad { color:var(--red); }
+  .violations { margin-top:12px; }
+  .violations .k { color:var(--muted); font-size:10.5px; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px; }
+  .violations ul { margin:0; padding-left:18px; font-size:12.5px; color:var(--red); }
+  .violations ul.clean { color:var(--green); list-style:none; padding-left:0; }
+
+  /* Agent tool-trace timeline */
+  .trace { margin-top:12px; }
+  .trace-step { display:flex; gap:10px; background:#0B111C; border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:7px; padding:8px 12px; margin-bottom:8px; }
+  .trace-step .idx { color:var(--muted); font-family:'JetBrains Mono',Consolas,monospace; font-size:12px; padding-top:2px; }
+  .trace-step .tname { font-weight:700; font-size:12.5px; color:var(--accent); font-family:'JetBrains Mono',Consolas,monospace; }
+  .trace-step .tsnip { color:var(--muted); font-size:12px; margin-top:2px; }
+  .memo { border:1px solid rgba(16,185,129,0.35); background:rgba(16,185,129,0.07); border-radius:8px; padding:12px 14px; font-size:13px; line-height:1.55; margin-top:10px; }
+  .memo .k { color:var(--green); font-weight:800; text-transform:uppercase; font-size:10.5px; letter-spacing:0.6px; display:block; margin-bottom:6px; }
+
+  @media (max-width: 768px) {
+    .grid { grid-template-columns: 1fr; }
+    .metrics { grid-template-columns: 1fr 1fr; }
+    #walletInput { width:100%; }
+    .telemetry { gap:6px; }
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Long-Tail Solana Capital Sentinel</h1>
-  <div class="sub">Autonomous Solana Capital Agent · Live CoinGecko Long-Tail Risk Scoring · Jupiter Routing · Deterministic Non-LLM Policy Firewall</div>
+  <div class="sub">Autonomous Solana Capital Agent &middot; Live CoinGecko Long-Tail Risk Scoring &middot; Jupiter Swap V1 Routing &middot; Deterministic Non-LLM Policy Firewall</div>
+
+  <div class="telemetry">
+    <span class="chip"><span class="dot"></span>Policy Firewall: <b>ACTIVE</b> (Non-LLM Deterministic)</span>
+    <span class="chip cyan">Spot-vs-Quote Guard: &le; 2.00% Max Deviation</span>
+    <span class="chip">Routing: Jupiter Swap V1</span>
+    <span class="chip">Wallet
+      <input id="walletInput" value="vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36ZGPTg" spellcheck="false" onchange="fetchWallet()" />
+      <span id="walletChip">checking&hellip;</span>
+    </span>
+    <span class="chip" id="fetchedAt">Last updated: &mdash;</span>
+    <label class="chip"><input type="checkbox" id="autoRefresh" onchange="toggleAuto()" /> Auto-refresh (60s)</label>
+  </div>
 
   <div class="grid">
     <div class="card">
       <h2>1. Live CoinGecko Solana Universe &amp; Sentinel Scores</h2>
-      <p style="color:var(--muted); font-size:12.5px; margin:0 0 10px;">
-        Price &amp; market data provided by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">CoinGecko API</a><br>
-        <b>Data Traceability:</b> every price, 24h change, Vol/MCap ratio and Jupiter quote on this
-        dashboard is fetched live from CoinGecko / Jupiter at request time (45s server cache) —
+      <p class="attn">
+        Price &amp; market data provided by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">CoinGecko API</a><br>
+        <b>Data Traceability:</b> every price, 24h change, Vol/MCap, FDV/MCap and Jupiter quote on this
+        dashboard is fetched live from CoinGecko / Jupiter at request time (45s server cache) &mdash;
         the agent and LLM never invent figures; decisions cite the exact fetched values.
       </p>
       <button id="refreshBtn" onclick="loadUniverse()">Refresh Live CoinGecko Data</button>
-      <label style="font-size:12px;color:var(--muted);margin-left:8px;">
-        <input type="checkbox" id="autoRefresh" onchange="toggleAuto()" /> Auto-refresh (60s)
-      </label>
       <table>
-        <thead><tr><th>Token</th><th>Price</th><th>24h</th><th>Vol/MCap</th><th>Score</th><th>Policy</th></tr></thead>
-        <tbody id="uniBody"><tr><td colspan="6" style="color:var(--muted)">Loading live CoinGecko feed...</td></tr></tbody>
+        <thead><tr>
+          <th>Token</th><th>Price</th><th>24h</th><th>Vol/MCap</th><th>FDV/MCap</th>
+          <th>Score</th><th>Tier</th><th>Policy</th><th></th>
+        </tr></thead>
+        <tbody id="uniBody"><tr><td colspan="9" style="color:var(--muted)">Loading live CoinGecko feed...</td></tr></tbody>
       </table>
-      <div id="fetchedAt" style="color:var(--muted);font-size:12px;margin-top:8px;"></div>
     </div>
 
     <div class="card">
-      <h2>2. Deterministic Policy Firewall Stress-Test (Jupiter Swap V1)</h2>
-      <div style="margin-bottom:10px;">
-        <select id="inSym"><option>USDC</option><option>SOL</option></select>
-        <select id="outSym"><option>JUP</option><option>SOL</option><option>RAY</option><option>PYTH</option><option>BONK</option><option>WIF</option><option>DRIFT</option></select>
-        <input id="amt" type="number" value="25" style="width:78px" />
-      </div>
+      <h2>2. Policy Firewall Simulator (Jupiter Swap V1)</h2>
       <div style="margin-bottom:10px;">
         <button id="safeBtn" onclick="simTrade(25, 50)">Test Safe Trade ($25)</button>
         <button id="blockBtn" class="danger" onclick="simTrade(500, 50)">Test Oversized Block ($500)</button>
       </div>
-      <pre id="simOut">Click a button to test live CoinGecko + Jupiter Swap V1 + Policy Firewall...</pre>
+      <div style="margin-bottom:10px; display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+        <select id="inSym"><option>USDC</option><option>SOL</option></select>
+        <span style="color:var(--muted)">&rarr;</span>
+        <select id="outSym"><option>SOL</option><option>JUP</option><option>BONK</option><option>WIF</option></select>
+        <input id="amt" type="number" value="25" min="0" step="1" style="width:86px" />
+        <button id="customSimBtn" class="ghost" onclick="simTradeCustom()">Simulate Policy &amp; Route</button>
+      </div>
+
+      <div id="decisionCard" class="decision hidden">
+        <span id="decStatus" class="status-pill">&mdash;</span>
+        <div class="metrics">
+          <div class="metric"><div class="k">Trade Size</div><div class="v mono" id="decSize">&mdash;</div></div>
+          <div class="metric"><div class="k">CoinGecko Spot</div><div class="v mono" id="decSpot">&mdash;</div></div>
+          <div class="metric"><div class="k">Jupiter V1 Quote</div><div class="v mono" id="decQuote">&mdash;</div></div>
+          <div class="metric"><div class="k">Spot-vs-Quote Dev.</div><div class="v mono" id="decDev">&mdash;</div></div>
+          <div class="metric"><div class="k">Price Impact</div><div class="v mono" id="decImpact">&mdash;</div></div>
+          <div class="metric"><div class="k">Route Hops</div><div class="v mono" id="decHops">&mdash;</div></div>
+        </div>
+        <div class="violations">
+          <div class="k">Guardrail Checks / Violations</div>
+          <ul id="decViolations"></ul>
+        </div>
+      </div>
+
+      <details>
+        <summary>Raw decision JSON</summary>
+        <pre id="simOut">Click a preset or Simulate to test live CoinGecko + Jupiter Swap V1 + Policy Firewall...</pre>
+      </details>
     </div>
   </div>
 
   <div class="card">
-    <h2>3. Autonomous Agent Execution Loop (Tool Trace + Decision)</h2>
-    <div style="display:flex; gap:8px; margin-bottom:10px;">
-      <input id="goal" style="flex:1" value="Find the highest-scoring liquid Solana token on CoinGecko and simulate a conservative 25 USDC allocation via Jupiter." />
+    <h2>3. Autonomous Sentinel Agent (Tool-Trace Reasoning)</h2>
+    <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+      <input id="goal" style="flex:1; min-width:260px;" value="Find the highest-scoring liquid Solana token on CoinGecko and simulate a conservative 25 USDC allocation via Jupiter." />
       <button id="agentBtn" onclick="runAgent()">Run Sentinel Agent</button>
     </div>
-    <pre id="agentOut">Agent ready. Tool calls and policy checks appear here.</pre>
+    <div id="agentTrace"></div>
+    <details>
+      <summary>Raw agent JSON</summary>
+      <pre id="agentOut">Agent ready. Tool calls and policy checks appear here.</pre>
+    </details>
   </div>
 </div>
 
@@ -86,6 +180,11 @@ function setBusy(btn, on, busyLabel) {
   btn.dataset.label = btn.dataset.label || btn.textContent;
   btn.textContent = on ? busyLabel : btn.dataset.label;
 }
+function tierFor(score) {
+  if (score >= 75) return ['LOW RISK', 'ok'];
+  if (score >= 45) return ['MODERATE', 'warn'];
+  return ['HIGH RISK', 'blk'];
+}
 let autoTimer = null;
 function toggleAuto() {
   if (document.getElementById('autoRefresh').checked) {
@@ -96,6 +195,24 @@ function toggleAuto() {
     autoTimer = null;
   }
 }
+const universePrices = {};   // symbol -> live CoinGecko spot price (same fetch as the table)
+
+async function fetchWallet() {
+  const el = document.getElementById('walletChip');
+  const pk = document.getElementById('walletInput').value.trim();
+  if (!pk) { el.textContent = 'no wallet set'; return; }
+  el.textContent = 'checking...';
+  try {
+    const r = await fetch('/api/wallet/' + encodeURIComponent(pk));
+    let d = {};
+    try { d = await r.json(); } catch (_) { d = { error: 'invalid server response (HTTP ' + r.status + ')' }; }
+    if (!r.ok || d.error) throw new Error(typeof d.error === 'string' ? d.error : 'RPC error');
+    el.textContent = (d.sol ?? 0) + ' SOL';
+  } catch (err) {
+    el.textContent = 'unavailable: ' + err.message;
+  }
+}
+
 async function loadUniverse() {
   const btn = document.getElementById('refreshBtn');
   setBusy(btn, true, 'Fetching...');
@@ -105,27 +222,93 @@ async function loadUniverse() {
     try { d = await r.json(); } catch (_) { d = { error: 'invalid server response (HTTP ' + r.status + ')' }; }
     if (!r.ok || d.error) throw new Error(d.error || ('HTTP ' + r.status));
     const tb = document.getElementById('uniBody'); tb.innerHTML = '';
+    const symbols = [];
     for (const t of d.tokens || []) {
+      universePrices[t.symbol] = t.price_usd;
+      symbols.push(t.symbol);
       const cls = t.risk_verdict === 'ALLOW' ? 'ok' : 'blk';
+      const [tier, tierCls] = tierFor(t.sentinel_score);
+      const chgColor = t.change_24h_pct >= 0 ? 'var(--green)' : 'var(--red)';
       tb.innerHTML += `<tr>
         <td><b>${escapeHtml(t.symbol)}</b></td>
-        <td>$${Number(t.price_usd).toPrecision(4)}</td>
-        <td style="color:${t.change_24h_pct >= 0 ? 'var(--green)' : 'var(--red)'}">${t.change_24h_pct > 0 ? '+' : ''}${t.change_24h_pct}%</td>
-        <td>${escapeHtml(t.vol_to_mcap)}</td>
-        <td><b>${escapeHtml(t.sentinel_score)}</b></td>
+        <td class="num">$${Number(t.price_usd).toPrecision(4)}</td>
+        <td class="num" style="color:${chgColor}">${t.change_24h_pct > 0 ? '+' : ''}${t.change_24h_pct}%</td>
+        <td class="num">${escapeHtml(t.vol_to_mcap)}</td>
+        <td class="num">${escapeHtml(t.fdv_to_mcap)}x</td>
+        <td class="num"><b>${escapeHtml(t.sentinel_score)}</b></td>
+        <td><span class="pill ${tierCls}">${tier}</span></td>
         <td><span class="pill ${cls}">${escapeHtml(t.risk_verdict)}</span></td>
+        <td><button class="ghost" onclick="simulateToken('${escapeHtml(t.symbol)}')">Simulate</button></td>
       </tr>`;
     }
+    // Populate the custom-simulator target dropdown from the live universe
+    // (keeping SOL/JUP/BONK/WIF defaults present even before first scan).
+    const outSel = document.getElementById('outSym');
+    const prev = outSel.value;
+    const union = [...new Set(['SOL', 'JUP', 'BONK', 'WIF', ...symbols])];
+    outSel.innerHTML = union.map(s => `<option>${escapeHtml(s)}</option>`).join('');
+    if (union.includes(prev)) outSel.value = prev;
     document.getElementById('fetchedAt').textContent =
-      'Live CoinGecko data as of ' + (d.fetched_at_utc || 'n/a') + ' UTC (45s server cache)';
+      'Last updated: ' + (d.fetched_at_utc || 'n/a') + ' UTC (45s server cache)';
   } catch (err) {
     document.getElementById('uniBody').innerHTML =
-      '<tr><td colspan="6" style="color:var(--red)">Data unavailable: ' + escapeHtml(err.message) +
+      '<tr><td colspan="9" style="color:var(--red)">Data unavailable: ' + escapeHtml(err.message) +
       ' — <a href="#" onclick="loadUniverse();return false;" style="color:var(--accent)">retry now</a></td></tr>';
   } finally {
     setBusy(btn, false);
   }
 }
+
+function renderDecision(d) {
+  const card = document.getElementById('decisionCard');
+  card.classList.remove('hidden');
+  const statusEl = document.getElementById('decStatus');
+  statusEl.textContent = d.decision || '—';
+  statusEl.className = 'status-pill ' + (d.approved ? 'ok' : 'blk');
+  const pairParts = (d.pair || '').split('->');
+  const outSym = pairParts[1] || '';
+  document.getElementById('decSize').textContent =
+    (d.in_amount ?? '—') + ' ' + (pairParts[0] || '');
+  const spot = universePrices[outSym];
+  document.getElementById('decSpot').textContent =
+    spot !== undefined ? '$' + Number(spot).toPrecision(4) : '—';
+  document.getElementById('decQuote').textContent =
+    d.expected_out_amount != null ? (d.expected_out_amount + ' ' + outSym) : '—';
+  const devEl = document.getElementById('decDev');
+  if (d.spot_vs_quote_deviation_pct != null) {
+    devEl.textContent = d.spot_vs_quote_deviation_pct + '%';
+    devEl.className = 'v mono ' + (d.spot_vs_quote_deviation_pct > 2.0 ? 'bad' : 'good');
+  } else {
+    devEl.textContent = '—';
+    devEl.className = 'v mono';
+  }
+  document.getElementById('decImpact').textContent =
+    d.price_impact_pct != null ? d.price_impact_pct + '%' : '—';
+  document.getElementById('decHops').textContent =
+    (d.route_hops || []).join(' → ') || '—';
+  const ul = document.getElementById('decViolations');
+  if ((d.violations || []).length === 0) {
+    ul.className = 'clean';
+    ul.innerHTML = '<li>✔ All guardrail checks passed: notional, slippage, volatility, liquidity, FDV dilution, price impact and Spot-vs-Quote deviation.</li>';
+  } else {
+    ul.className = '';
+    ul.innerHTML = (d.violations || []).map(v => '<li>' + escapeHtml(v) + '</li>').join('');
+  }
+}
+
+function simulateToken(sym) {
+  document.getElementById('outSym').value = sym;
+  document.getElementById('inSym').value = 'USDC';
+  const amt = parseFloat(document.getElementById('amt').value);
+  simTrade(isNaN(amt) ? 25 : amt, 50);
+  document.getElementById('decisionCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function simTradeCustom() {
+  const amt = parseFloat(document.getElementById('amt').value);
+  simTrade(isNaN(amt) ? 25 : amt, 50);
+}
+
 async function simTrade(amt, slip) {
   document.getElementById('amt').value = amt;
   const payload = {
@@ -134,8 +317,8 @@ async function simTrade(amt, slip) {
     amount_ui: amt, slippage_bps: slip,
     rationale: amt > 100 ? 'Stress-test oversized swap rejection' : 'Policy-compliant swap simulation'
   };
-  const safeBtn = document.getElementById('safeBtn'), blockBtn = document.getElementById('blockBtn');
-  setBusy(safeBtn, true, 'Testing...'); setBusy(blockBtn, true, 'Testing...');
+  const safeBtn = document.getElementById('safeBtn'), blockBtn = document.getElementById('blockBtn'), custBtn = document.getElementById('customSimBtn');
+  setBusy(safeBtn, true, 'Testing...'); setBusy(blockBtn, true, 'Testing...'); setBusy(custBtn, true, 'Testing...');
   document.getElementById('simOut').textContent = 'Evaluating CoinGecko + Jupiter route...';
   try {
     const r = await fetch('/api/policy/simulate', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
@@ -143,29 +326,85 @@ async function simTrade(amt, slip) {
     try { d = await r.json(); } catch (_) { d = { error: 'invalid server response (HTTP ' + r.status + ')' }; }
     if (!r.ok || d.error) throw new Error(d.error || ('HTTP ' + r.status));
     document.getElementById('simOut').textContent = JSON.stringify(d, null, 2);
+    renderDecision(d);
   } catch (err) {
     document.getElementById('simOut').textContent = 'Simulation unavailable: ' + err.message + ' — check your connection and retry.';
   } finally {
-    setBusy(safeBtn, false); setBusy(blockBtn, false);
+    setBusy(safeBtn, false); setBusy(blockBtn, false); setBusy(custBtn, false);
   }
 }
+
+function summarizeTool(step) {
+  const r = step.result || {};
+  switch (step.tool) {
+    case 'scan_solana_universe': {
+      const top = (r.top_3 && r.top_3[0]) || (r.tokens && r.tokens[0]) || {};
+      return (r.count ?? 0) + ' tokens scored live · top: ' + (top.symbol || '—') +
+        ' (' + (top.sentinel_score ?? '—') + '/100)';
+    }
+    case 'discover_long_tail_solana':
+      return (r.count ?? (r.movers || []).length) + ' long-tail Solana movers by volume';
+    case 'get_wallet_sol_balance':
+      return r.error ? 'RPC error (see raw JSON)' : ((r.sol ?? 0) + ' SOL');
+    case 'evaluate_and_simulate_trade':
+      return (r.decision || '—') + ' · out ' + (r.expected_out_amount ?? '—') +
+        ' · deviation ' + (r.spot_vs_quote_deviation_pct ?? '—') + '%';
+    case 'get_token_signal':
+      return r.error ? escapeHtml(r.error) : escapeHtml(r.symbol) + ' score ' + (r.sentinel_score ?? '—') +
+        ' (' + escapeHtml(r.risk_verdict) + ')';
+    case 'get_jupiter_route':
+      return r.error ? 'route unavailable' : ('out ' + (r.expected_out_amount ?? '—') +
+        ' · impact ' + (r.price_impact_pct ?? '—') + '% · ' + (r.route_hops || []).join(' → '));
+    default:
+      return escapeHtml(JSON.stringify(r).slice(0, 110));
+  }
+}
+
+function renderAgentTrace(d) {
+  const host = document.getElementById('agentTrace');
+  const isLlm = d.mode === 'llm_agent';
+  let html = '<div style="margin-bottom:10px;"><span class="pill ' + (isLlm ? 'ok' : 'warn') + '">' +
+    (isLlm ? 'LLM Tool-Calling Agent' : 'Deterministic Fallback') + '</span>' +
+    (d.model ? ' <span class="chip">' + escapeHtml(d.model) + '</span>' : '') + '</div>';
+  const steps = d.tool_trace || [];
+  if (steps.length === 0) {
+    html += '<div class="trace-step"><span class="tsnip">No tool calls recorded.</span></div>';
+  }
+  steps.forEach((s, i) => {
+    html += '<div class="trace-step">' +
+      '<span class="idx">' + String(i + 1).padStart(2, '0') + '</span>' +
+      '<div><div class="tname">' + escapeHtml(s.tool) + '</div>' +
+      '<div class="tsnip">' + summarizeTool(s) + '</div></div></div>';
+  });
+  if (d.final_plan) {
+    html += '<div class="memo"><span class="k">Grounded Final Memo</span>' + escapeHtml(d.final_plan) + '</div>';
+  }
+  host.innerHTML = html;
+}
+
 async function runAgent() {
   const btn = document.getElementById('agentBtn');
   setBusy(btn, true, 'Running...');
   document.getElementById('agentOut').textContent = 'Running autonomous agent tool-calling loop...';
+  document.getElementById('agentTrace').innerHTML =
+    '<div class="trace-step"><span class="tsnip">Running CoinGecko scan → risk filter → Jupiter V1 quote → policy firewall...</span></div>';
   try {
     const r = await fetch('/api/agent/run', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({goal: document.getElementById('goal').value}) });
     let d = {};
     try { d = await r.json(); } catch (_) { d = { error: 'invalid server response (HTTP ' + r.status + ')' }; }
     if (!r.ok || d.error) throw new Error(d.error || ('HTTP ' + r.status));
     document.getElementById('agentOut').textContent = JSON.stringify(d, null, 2);
+    renderAgentTrace(d);
   } catch (err) {
     document.getElementById('agentOut').textContent = 'Agent run unavailable: ' + err.message + ' — check your connection and retry.';
+    document.getElementById('agentTrace').innerHTML =
+      '<div class="trace-step"><span class="tsnip" style="color:var(--red)">Agent unavailable: ' + escapeHtml(err.message) + '</span></div>';
   } finally {
     setBusy(btn, false);
   }
 }
 loadUniverse();
+fetchWallet();
 </script>
 </body>
 </html>

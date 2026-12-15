@@ -71,7 +71,7 @@ Measured with `bench_and_proof.py` against the live app (raw per-trial data: [`b
 | Policy Firewall: Safe Trade ($25) | **5/5** | 512.4 ms | 544.1 ms | 100% APPROVED_SIMULATED |
 | Policy Firewall: Oversized Block ($500) | **5/5** | 554.3 ms | 558.7 ms | 100% BLOCKED_BY_POLICY |
 
-Note: CoinGecko scan latencies benefit from the server-side 45s cache after warmup; Jupiter and policy latencies are real network time. Before submitting, re-run `python bench_and_proof.py --base-url <your-live-url> --runs 5` and paste the refreshed table from `benchmarks/BENCHMARK_PROOF.md`.
+Note: CoinGecko scan latencies benefit from the server-side 45s server cache after warmup; Jupiter and policy latencies are real network time. Re-run against the live deployment: `python bench_and_proof.py --base-url https://long-tail-solana-sentinel.onrender.com --runs 5` and paste the refreshed table from `benchmarks/BENCHMARK_PROOF.md`.
 
 ## Screenshots
 
