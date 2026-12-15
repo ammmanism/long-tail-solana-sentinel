@@ -1,26 +1,26 @@
 scenario,run_index,http_status,verified_pass,latency_ms
-Health & Guardrail Config,1,200,True,2.50
-Health & Guardrail Config,2,200,True,1.61
-Health & Guardrail Config,3,200,True,1.41
-Health & Guardrail Config,4,200,True,1.35
-Health & Guardrail Config,5,200,True,2.67
-CoinGecko 12-Token Risk Scan,1,200,True,2.22
-CoinGecko 12-Token Risk Scan,2,200,True,26.01
-CoinGecko 12-Token Risk Scan,3,200,True,16.09
-CoinGecko 12-Token Risk Scan,4,200,True,2.39
-CoinGecko 12-Token Risk Scan,5,200,True,3.73
-Jupiter Swap V1 Live Quote,1,200,True,503.47
-Jupiter Swap V1 Live Quote,2,200,True,476.85
-Jupiter Swap V1 Live Quote,3,200,True,473.04
-Jupiter Swap V1 Live Quote,4,200,True,443.25
-Jupiter Swap V1 Live Quote,5,200,True,521.27
-Policy Firewall: Safe Trade ($25),1,200,True,490.84
-Policy Firewall: Safe Trade ($25),2,200,True,532.39
-Policy Firewall: Safe Trade ($25),3,200,True,512.39
-Policy Firewall: Safe Trade ($25),4,200,True,544.10
-Policy Firewall: Safe Trade ($25),5,200,True,503.72
-Policy Firewall: Oversized Block ($500),1,200,True,558.24
-Policy Firewall: Oversized Block ($500),2,200,True,558.72
-Policy Firewall: Oversized Block ($500),3,200,True,484.53
-Policy Firewall: Oversized Block ($500),4,200,True,554.27
-Policy Firewall: Oversized Block ($500),5,200,True,435.93
+Health & Guardrail Config,1,200,True,414.76
+Health & Guardrail Config,2,200,True,421.54
+Health & Guardrail Config,3,200,True,398.64
+Health & Guardrail Config,4,200,True,365.51
+Health & Guardrail Config,5,200,True,1216.12
+CoinGecko 12-Token Risk Scan,1,200,True,388.21
+CoinGecko 12-Token Risk Scan,2,200,True,380.21
+CoinGecko 12-Token Risk Scan,3,200,True,412.77
+CoinGecko 12-Token Risk Scan,4,200,True,384.77
+CoinGecko 12-Token Risk Scan,5,200,True,365.78
+Jupiter Swap V1 Live Quote,1,200,True,598.58
+Jupiter Swap V1 Live Quote,2,200,True,575.05
+Jupiter Swap V1 Live Quote,3,200,True,599.49
+Jupiter Swap V1 Live Quote,4,200,True,677.46
+Jupiter Swap V1 Live Quote,5,200,True,453.71
+Policy Firewall: Safe Trade ($25),1,200,True,664.48
+Policy Firewall: Safe Trade ($25),2,200,True,548.10
+Policy Firewall: Safe Trade ($25),3,200,True,576.86
+Policy Firewall: Safe Trade ($25),4,200,True,558.54
+Policy Firewall: Safe Trade ($25),5,200,True,535.49
+Policy Firewall: Oversized Block ($500),1,200,True,496.40
+Policy Firewall: Oversized Block ($500),2,200,True,655.85
+Policy Firewall: Oversized Block ($500),3,200,True,508.05
+Policy Firewall: Oversized Block ($500),4,200,True,691.87
+Policy Firewall: Oversized Block ($500),5,200,True,639.25
